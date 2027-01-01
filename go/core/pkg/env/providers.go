@@ -36,6 +36,20 @@ var (
 		"API key for Anthropic.",
 		ComponentAgentRuntime, ComponentCLI,
 	)
+
+	AnthropicAuthToken = RegisterStringVar(
+		"ANTHROPIC_AUTH_TOKEN",
+		"",
+		"Bearer token for Anthropic-compatible endpoints that authenticate with Authorization: Bearer instead of x-api-key (anthropic.authScheme: Bearer).",
+		ComponentAgentRuntime,
+	)
+
+	ClaudeCodeOAuthToken = RegisterStringVar(
+		"CLAUDE_CODE_OAUTH_TOKEN",
+		"",
+		"Long-lived Claude Code OAuth token from `claude setup-token` (anthropic.authScheme: ClaudeCodeOAuth). Read by the Claude harness only.",
+		ComponentAgentRuntime,
+	)
 )
 
 // Azure OpenAI

@@ -20,6 +20,9 @@ func TestCompileCredentialDestinations(t *testing.T) {
 		{"OpenAI", v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderOpenAI}, "OPENAI_API_KEY", "api.openai.com", "authorization", "Bearer "},
 		{"OpenAI override", v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderOpenAI, OpenAI: &v1alpha3.OpenAIConfig{BaseURL: "https://models.example.com/v1"}}, "OPENAI_API_KEY", "models.example.com", "authorization", "Bearer "},
 		{"Anthropic", v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic}, "ANTHROPIC_API_KEY", "api.anthropic.com", "x-api-key", ""},
+		{"Anthropic Bearer", v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic, Anthropic: &v1alpha3.AnthropicConfig{AuthScheme: v1alpha3.AnthropicAuthSchemeBearer}}, "ANTHROPIC_AUTH_TOKEN", "api.anthropic.com", "authorization", "Bearer "},
+		{"Anthropic Bearer override", v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic, Anthropic: &v1alpha3.AnthropicConfig{BaseURL: "https://gateway.example.com", AuthScheme: v1alpha3.AnthropicAuthSchemeBearer}}, "ANTHROPIC_AUTH_TOKEN", "gateway.example.com", "authorization", "Bearer "},
+		{"Anthropic Claude Code OAuth", v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic, Anthropic: &v1alpha3.AnthropicConfig{AuthScheme: v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth}}, "CLAUDE_CODE_OAUTH_TOKEN", "api.anthropic.com", "authorization", "Bearer "},
 		{"Azure", v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAzureOpenAI, AzureOpenAI: &v1alpha3.AzureOpenAIConfig{Endpoint: "https://team.openai.azure.com"}}, "AZURE_OPENAI_API_KEY", "team.openai.azure.com", "api-key", ""},
 		{"Gemini", v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderGemini}, "GOOGLE_API_KEY", "generativelanguage.googleapis.com", "x-goog-api-key", ""},
 		{"Foundry OpenAI", v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderFoundry, Foundry: &v1alpha3.FoundryConfig{Endpoint: "https://team.services.ai.azure.com"}}, "FOUNDRY_API_KEY", "team.services.ai.azure.com", "api-key", ""},
@@ -82,6 +85,19 @@ func TestCompileCredentialsPreservesPassthrough(t *testing.T) {
 	environment, _, _, err := CompileCredentials(input, nil, []corev1.EnvVar{credentialEnv("OPENAI_API_KEY", "auth", "token")})
 	require.ErrorContains(t, err, "mixes tokenPassthrough with clients that do not use it")
 	require.Nil(t, environment)
+}
+
+func TestGatewayCredentialRejectsClaudeCodeOAuth(t *testing.T) {
+	t.Run("Given an Anthropic ModelConfig with authScheme ClaudeCodeOAuth and actorJwt, when credentials are compiled, assert that compilation is rejected", func(t *testing.T) {
+		input := credentialInput(v1alpha3.ModelConfigSpec{
+			Provider:  v1alpha3.ModelProviderAnthropic,
+			ActorJWT:  &v1alpha3.ActorJWT{Audiences: []string{"model"}},
+			Anthropic: &v1alpha3.AnthropicConfig{AuthScheme: v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth},
+		})
+		environment, _, _, err := CompileCredentials(input, nil, nil)
+		require.ErrorContains(t, err, "ClaudeCodeOAuth requires apiKeySecret")
+		require.Nil(t, environment)
+	})
 }
 
 func credentialInput(spec v1alpha3.ModelConfigSpec) *HarnessInput {

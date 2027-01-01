@@ -65,6 +65,30 @@ func TestCompileProviderCredentials(t *testing.T) {
 			wantEgress: []string{"http://host.docker.internal:8090", "http://kagent-controller.kagent:8083"},
 		},
 		{
+			name: "Anthropic Bearer",
+			model: v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic, Model: "claude-sonnet-4-5",
+				APIKeySecret: "model-auth", APIKeySecretKey: "auth-token",
+				Anthropic: &v1alpha3.AnthropicConfig{BaseURL: "https://gateway.example.com/anthropic", AuthScheme: v1alpha3.AnthropicAuthSchemeBearer, CacheTTL: "5m"}},
+			secretData: map[string][]byte{"auth-token": []byte(credentialValue)},
+			// Claude Code ranks ANTHROPIC_API_KEY first, so the environment must
+			// carry only the scheme's variable: a stray API-key placeholder would
+			// shadow the token.
+			wantEnv: map[string]string{claudeconfig.AnthropicAuthTokenEnvName: translator.CredentialPlaceholder,
+				claudeconfig.AnthropicAPIKeyEnvName:  "",
+				claudeconfig.AnthropicBaseURLEnvName: "https://gateway.example.com/anthropic"},
+			wantEgress: []string{"http://kagent-controller.kagent:8083", "https://gateway.example.com:443"},
+		},
+		{
+			name: "Anthropic Claude Code OAuth",
+			model: v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic, Model: "claude-sonnet-4-5",
+				APIKeySecret: "model-auth", APIKeySecretKey: "oauth-token",
+				Anthropic: &v1alpha3.AnthropicConfig{AuthScheme: v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth, CacheTTL: "5m"}},
+			secretData: map[string][]byte{"oauth-token": []byte(credentialValue)},
+			wantEnv: map[string]string{claudeconfig.ClaudeCodeOAuthTokenEnvName: translator.CredentialPlaceholder,
+				claudeconfig.AnthropicAPIKeyEnvName: ""},
+			wantEgress: []string{"http://kagent-controller.kagent:8083", "https://api.anthropic.com:443"},
+		},
+		{
 			name: "Bedrock IAM",
 			model: v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderBedrock, Model: "us.anthropic.claude-sonnet-4-5-20250929-v1:0",
 				APIKeySecret: "model-auth", Bedrock: &v1alpha3.BedrockConfig{Region: "us-east-1", CacheTTL: "5m"}},
