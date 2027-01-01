@@ -213,9 +213,10 @@ func (c *Compiler) provider(ctx context.Context, resolved *translator.ResolvedMo
 			if err := c.requireSecretKey(ctx, model, model.Spec.APIKeySecret, model.Spec.APIKeySecretKey, false); err != nil {
 				return nil, nil, err
 			}
-			// Claude Code ranks ANTHROPIC_API_KEY ahead of the token variables,
-			// so the compiler emits exactly the scheme's variable: an API-key
-			// placeholder beside a token would shadow it.
+			// Claude Code resolves ANTHROPIC_AUTH_TOKEN ahead of ANTHROPIC_API_KEY
+			// and CLAUDE_CODE_OAUTH_TOKEN behind both, so the compiler emits
+			// exactly the scheme's variable: a second credential variable would
+			// shadow the scheme's one or be shadowed by it, depending on the scheme.
 			credentialEnv := claudeconfig.AnthropicAPIKeyEnvName
 			switch v1alpha3.EffectiveAnthropicAuthScheme(model.Spec) {
 			case v1alpha3.AnthropicAuthSchemeBearer:
