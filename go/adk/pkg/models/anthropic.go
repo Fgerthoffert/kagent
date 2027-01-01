@@ -57,16 +57,21 @@ func NewAnthropicModel(ctx context.Context, config *AnthropicConfig) (*Anthropic
 	if !config.APIKeyPassthrough {
 		apiKey = env.AnthropicAPIKey.Get()
 		if apiKey == "" {
-			return nil, fmt.Errorf("ANTHROPIC_API_KEY environment variable is not set")
+			// ANTHROPIC_AUTH_TOKEN authenticates Anthropic-compatible endpoints
+			// with Authorization: Bearer (anthropic.authScheme: Bearer).
+			if token := env.AnthropicAuthToken.Get(); token != "" {
+				return newAnthropicModelFromConfig(ctx, config, option.WithAuthToken(token))
+			}
+			return nil, fmt.Errorf("neither ANTHROPIC_API_KEY nor ANTHROPIC_AUTH_TOKEN environment variable is set")
 		}
 	}
-	return newAnthropicModelFromConfig(ctx, config, apiKey)
+	return newAnthropicModelFromConfig(ctx, config, option.WithAPIKey(apiKey))
 }
 
-func newAnthropicModelFromConfig(ctx context.Context, config *AnthropicConfig, apiKey string) (*AnthropicModel, error) {
+func newAnthropicModelFromConfig(ctx context.Context, config *AnthropicConfig, credential option.RequestOption) (*AnthropicModel, error) {
 	logger := logging.FromContext(ctx)
 	opts := []option.RequestOption{
-		option.WithAPIKey(apiKey),
+		credential,
 	}
 
 	// Set base URL if provided (useful for proxies or custom endpoints)

@@ -76,6 +76,28 @@ class TestKAgentAnthropicLlm:
             _ = llm._anthropic_client
             assert mock_anthropic.call_args.kwargs["api_key"] == "sk-test-key"
 
+    def test_client_uses_auth_token_when_no_api_key(self, monkeypatch):
+        """ANTHROPIC_AUTH_TOKEN authenticates with Authorization: Bearer (anthropic.authScheme: Bearer)."""
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+        monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "test-bearer")
+        llm = KAgentAnthropicLlm(model="claude-3-sonnet-20240229")
+        with mock.patch("kagent.adk.models._anthropic.AsyncAnthropic") as mock_anthropic:
+            mock_anthropic.return_value = mock.MagicMock(spec=AsyncAnthropic)
+            _ = llm._anthropic_client
+            assert mock_anthropic.call_args.kwargs["auth_token"] == "test-bearer"
+            assert "api_key" not in mock_anthropic.call_args.kwargs
+
+    def test_client_keeps_api_key_precedence_over_auth_token(self, monkeypatch):
+        """The API key wins when both variables are set, matching the Go runtime."""
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-key")
+        monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "test-bearer")
+        llm = KAgentAnthropicLlm(model="claude-3-sonnet-20240229")
+        with mock.patch("kagent.adk.models._anthropic.AsyncAnthropic") as mock_anthropic:
+            mock_anthropic.return_value = mock.MagicMock(spec=AsyncAnthropic)
+            _ = llm._anthropic_client
+            assert mock_anthropic.call_args.kwargs["api_key"] == "sk-test-key"
+            assert "auth_token" not in mock_anthropic.call_args.kwargs
+
     def test_create_llm_from_anthropic_model_config(self):
         """Integration: _create_llm_from_model_config returns KAgentAnthropicLlm for anthropic type."""
         from kagent.adk.types import Anthropic, _create_llm_from_model_config

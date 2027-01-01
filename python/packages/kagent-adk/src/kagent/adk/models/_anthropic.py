@@ -143,9 +143,16 @@ class KAgentAnthropicLlm(KAgentTLSMixin, AnthropicLlm):
     @cached_property
     def _anthropic_client(self) -> AsyncAnthropic:
         api_key = self._api_key or os.environ.get("ANTHROPIC_API_KEY")
+        # ANTHROPIC_AUTH_TOKEN mirrors Go env.AnthropicAuthToken: a Bearer
+        # credential for Anthropic-compatible endpoints that do not accept
+        # x-api-key (anthropic.authScheme: Bearer). The API key keeps
+        # precedence, as in the Go runtime.
+        auth_token = os.environ.get("ANTHROPIC_AUTH_TOKEN")
         kwargs = {}
         if api_key:
             kwargs["api_key"] = api_key
+        elif auth_token:
+            kwargs["auth_token"] = auth_token
         if self.base_url:
             kwargs["base_url"] = self.base_url
         if self.extra_headers:
