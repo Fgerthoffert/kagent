@@ -125,11 +125,58 @@ type MistralConfig struct {
 	Timeout *int `json:"timeout,omitempty"`
 }
 
+// AnthropicAuthScheme selects how the credential of an Anthropic ModelConfig
+// authenticates.
+type AnthropicAuthScheme string
+
+const (
+	// AnthropicAuthSchemeAPIKey authenticates with an Anthropic API key: the
+	// runtime reads ANTHROPIC_API_KEY and requests carry the x-api-key header.
+	AnthropicAuthSchemeAPIKey AnthropicAuthScheme = "APIKey"
+	// AnthropicAuthSchemeBearer authenticates with a bearer token: the runtime
+	// reads ANTHROPIC_AUTH_TOKEN and requests carry an Authorization: Bearer
+	// header, for Anthropic-compatible endpoints that do not accept x-api-key.
+	AnthropicAuthSchemeBearer AnthropicAuthScheme = "Bearer"
+	// AnthropicAuthSchemeClaudeCodeOAuth authenticates with a long-lived Claude
+	// Code OAuth token from `claude setup-token`: the runtime reads
+	// CLAUDE_CODE_OAUTH_TOKEN and requests carry an Authorization: Bearer
+	// header. Only the Claude harness supports this scheme.
+	AnthropicAuthSchemeClaudeCodeOAuth AnthropicAuthScheme = "ClaudeCodeOAuth"
+)
+
+// EffectiveAnthropicAuthScheme returns the auth scheme of an Anthropic
+// ModelConfig spec, treating a missing anthropic block or an unset field as
+// APIKey, the scheme every Anthropic ModelConfig used before the field existed.
+func EffectiveAnthropicAuthScheme(spec ModelConfigSpec) AnthropicAuthScheme {
+	if spec.Anthropic == nil || spec.Anthropic.AuthScheme == "" {
+		return AnthropicAuthSchemeAPIKey
+	}
+	return spec.Anthropic.AuthScheme
+}
+
 // AnthropicConfig contains Anthropic-specific configuration options
 type AnthropicConfig struct {
 	// Base URL for the Anthropic API (overrides default)
 	// +optional
 	BaseURL string `json:"baseUrl,omitempty"`
+
+	// AuthScheme selects how the credential in apiKeySecret authenticates:
+	//
+	//   - "APIKey" (default): the Anthropic API's x-api-key header, read from
+	//     ANTHROPIC_API_KEY.
+	//   - "Bearer": an Authorization: Bearer header, read from
+	//     ANTHROPIC_AUTH_TOKEN, for Anthropic-compatible endpoints that do not
+	//     accept x-api-key.
+	//   - "ClaudeCodeOAuth": a long-lived Claude Code OAuth token from
+	//     `claude setup-token`, read from CLAUDE_CODE_OAUTH_TOKEN and sent as
+	//     Authorization: Bearer. Only the Claude harness supports this scheme,
+	//     and it requires apiKeySecret. The token authenticates the operator's
+	//     own Claude subscription; see
+	//     docs/architecture/credential-injection.md for the terms that apply.
+	// +kubebuilder:validation:Enum=APIKey;Bearer;ClaudeCodeOAuth
+	// +kubebuilder:default=APIKey
+	// +optional
+	AuthScheme AnthropicAuthScheme `json:"authScheme,omitempty"`
 
 	// Maximum tokens to generate
 	// +optional
@@ -577,6 +624,7 @@ func (t *TLSConfig) IsEmpty() bool {
 // +kubebuilder:validation:XValidation:message="tokenExchange requires a provider with a configurable endpoint and header credentials",rule="!has(self.tokenExchange) || (!(self.provider in ['Ollama', 'GeminiVertexAI', 'AnthropicVertexAI', 'SAPAICore']))"
 // +kubebuilder:validation:XValidation:message="Bedrock requires AWS credentials and does not support actorJwt",rule="!has(self.actorJwt) || self.provider != 'Bedrock'"
 // +kubebuilder:validation:XValidation:message="actorJwt requires a provider with a configurable endpoint and header credentials",rule="!has(self.actorJwt) || (!(self.provider in ['Ollama', 'GeminiVertexAI', 'AnthropicVertexAI', 'SAPAICore']))"
+// +kubebuilder:validation:XValidation:message="anthropic.authScheme ClaudeCodeOAuth requires apiKeySecret",rule="!(has(self.anthropic) && has(self.anthropic.authScheme) && self.anthropic.authScheme == 'ClaudeCodeOAuth' && !has(self.apiKeySecret))"
 type ModelConfigSpec struct {
 	// ActorJWT authenticates as the executing Actor through the provider's credential header.
 	// Substrate mints and injects the token at the egress gateway.
