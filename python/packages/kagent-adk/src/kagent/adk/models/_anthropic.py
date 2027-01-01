@@ -110,6 +110,12 @@ class KAgentAnthropicLlm(KAgentTLSMixin, AnthropicLlm):
 
     api_key_passthrough: Optional[bool] = None
 
+    # Selects the credential variable and the header: None or "APIKey" reads
+    # ANTHROPIC_API_KEY and sends x-api-key; "Bearer" reads ANTHROPIC_AUTH_TOKEN
+    # and sends Authorization: Bearer. A passthrough caller token travels on the
+    # scheme's header too.
+    auth_scheme: Optional[str] = None
+
     _api_key: Optional[str] = None
     base_url: Optional[str] = None
     extra_headers: Optional[dict[str, str]] = None
@@ -127,7 +133,11 @@ class KAgentAnthropicLlm(KAgentTLSMixin, AnthropicLlm):
     model_config = {"arbitrary_types_allowed": True}
 
     def set_passthrough_key(self, token: str) -> None:
-        """Forward the Bearer token from the incoming A2A request as the Anthropic API key."""
+        """Store the bearer token of the incoming A2A request as the model's credential.
+
+        The client sends it on the scheme's header: x-api-key by default,
+        Authorization: Bearer when auth_scheme is "Bearer".
+        """
         if self._api_key != token:
             self._api_key = token
             # The SDK client captures auth at construction, so rebuild it only when the token changes.
@@ -145,11 +155,22 @@ class KAgentAnthropicLlm(KAgentTLSMixin, AnthropicLlm):
         api_key = self._api_key or os.environ.get("ANTHROPIC_API_KEY")
         # ANTHROPIC_AUTH_TOKEN mirrors Go env.AnthropicAuthToken: a Bearer
         # credential for Anthropic-compatible endpoints that do not accept
-        # x-api-key (anthropic.authScheme: Bearer). The API key keeps
-        # precedence, as in the Go runtime.
+        # x-api-key (anthropic.authScheme: Bearer).
         auth_token = os.environ.get("ANTHROPIC_AUTH_TOKEN")
         kwargs = {}
-        if api_key:
+        if self.auth_scheme == "Bearer":
+            # The environment can hold the variables of several models, so the
+            # scheme names the one this model reads. A passthrough caller token
+            # (_api_key) travels on the same Authorization header.
+            token = self._api_key or auth_token
+            if token:
+                kwargs["auth_token"] = token
+        elif self.auth_scheme == "APIKey":
+            if api_key:
+                kwargs["api_key"] = api_key
+        # Configuration from a controller that predates auth_scheme carries
+        # none: keep the original selection, the API key first.
+        elif api_key:
             kwargs["api_key"] = api_key
         elif auth_token:
             kwargs["auth_token"] = auth_token

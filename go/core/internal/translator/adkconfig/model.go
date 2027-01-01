@@ -146,12 +146,13 @@ func translateModel(resolved *translator.ResolvedModelConfig) (*configv1.ADKMode
 	case v1alpha3.ModelProviderAnthropic:
 		// The ADK runtimes bind the variable the scheme names; the OAuth token
 		// is meaningful to the Claude Code binary only.
+		authScheme := v1alpha3.EffectiveAnthropicAuthScheme(model.Spec)
 		credentialEnv := env.AnthropicAPIKey.Name()
-		switch v1alpha3.EffectiveAnthropicAuthScheme(model.Spec) {
+		switch authScheme {
 		case v1alpha3.AnthropicAuthSchemeBearer:
 			credentialEnv = env.AnthropicAuthToken.Name()
 		case v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth:
-			return nil, nil, fmt.Errorf("anthropic.authScheme ClaudeCodeOAuth requires the Claude harness; ADK runtimes authenticate with APIKey or Bearer")
+			return nil, nil, translator.NewValidationError("anthropic.authScheme ClaudeCodeOAuth requires the Claude harness; ADK runtimes authenticate with APIKey or Bearer")
 		}
 		if !tokenPassthrough && model.Spec.APIKeySecret != "" {
 			modelDeploymentData.EnvVars = append(modelDeploymentData.EnvVars, corev1.EnvVar{
@@ -171,6 +172,10 @@ func translateModel(resolved *translator.ResolvedModelConfig) (*configv1.ADKMode
 			Headers:  model.Spec.DefaultHeaders,
 			Provider: &configv1.ADKModelConfig_Anthropic{Anthropic: &configv1.ADKAnthropic{}},
 		}
+		// The runtime environment merges the variables of every model of the
+		// agent, so each compiled model records its scheme and the runtime reads
+		// exactly that scheme's variable.
+		anthropic.GetAnthropic().AuthScheme = string(authScheme)
 		// Populate shared transport settings.
 		populateTLSFields(anthropic, model.Spec.TLS)
 		anthropic.ApiKeyPassthrough = tokenPassthrough

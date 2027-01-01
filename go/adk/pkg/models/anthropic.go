@@ -13,13 +13,29 @@ import (
 	"github.com/kagent-dev/kagent/go/pkg/logging"
 )
 
-// anthropicPassthroughOpts returns a per-request option that sets the Anthropic API key
-// from the bearer token in ctx when APIKeyPassthrough is enabled. The Anthropic SDK sends
-// this as the x-api-key header, which is the correct auth mechanism for Anthropic.
+// Anthropic auth scheme values, mirroring the CRD's anthropic.authScheme. The
+// runtime compares the serialized config string, so it does not import the CRD
+// API package.
+const (
+	AnthropicAuthSchemeAPIKey = "APIKey"
+	AnthropicAuthSchemeBearer = "Bearer"
+)
+
+// anthropicPassthroughOpts returns a per-request option that forwards the bearer
+// token from ctx when APIKeyPassthrough is enabled. The scheme picks the header:
+// APIKey (the default) sends the token as x-api-key, the Anthropic API's native
+// auth mechanism; Bearer sends it as Authorization: Bearer, for
+// Anthropic-compatible endpoints that do not accept x-api-key.
 func anthropicPassthroughOpts(ctx context.Context, cfg *AnthropicConfig) []option.RequestOption {
 	token, ok := PassthroughToken(ctx, cfg.APIKeyPassthrough)
 	if !ok {
 		return nil
+	}
+	switch cfg.AuthScheme {
+	case AnthropicAuthSchemeBearer:
+		return []option.RequestOption{option.WithAuthToken(token), option.WithHeaderDel("X-Api-Key")}
+	case AnthropicAuthSchemeAPIKey:
+		return []option.RequestOption{option.WithAPIKey(token), option.WithHeaderDel("Authorization")}
 	}
 	return []option.RequestOption{option.WithAPIKey(token)}
 }
@@ -42,6 +58,11 @@ type AnthropicConfig struct {
 	// "" or "5m" uses the API's default 5-minute cache; "1h" opts into the
 	// 1-hour cache, which is billed at a higher cache-write rate. See anthropicCacheControl.
 	CacheTTL string
+	// AuthScheme selects the credential variable and the header: "" or "APIKey"
+	// reads ANTHROPIC_API_KEY and sends x-api-key; "Bearer" reads
+	// ANTHROPIC_AUTH_TOKEN and sends Authorization: Bearer. With
+	// APIKeyPassthrough the caller token travels on the scheme's header instead.
+	AuthScheme string
 }
 
 // AnthropicModel implements model.LLM for Anthropic Claude models.
@@ -54,7 +75,35 @@ type AnthropicModel struct {
 // NewAnthropicModel creates a new Anthropic model instance with a logger
 func NewAnthropicModel(ctx context.Context, config *AnthropicConfig) (*AnthropicModel, error) {
 	apiKey := "passthrough" // placeholder; real auth set per-request by transport
-	if !config.APIKeyPassthrough {
+	// The SDK client also applies a credential from the environment as a
+	// default, which in a mixed-scheme runtime can belong to another model, so
+	// an explicit scheme clears the other scheme's header.
+	if config.APIKeyPassthrough {
+		if config.AuthScheme == AnthropicAuthSchemeBearer {
+			// anthropicPassthroughOpts replaces this placeholder per request, on
+			// the same Authorization header.
+			return newAnthropicModelFromConfig(ctx, config, option.WithAuthToken(apiKey), option.WithHeaderDel("X-Api-Key"))
+		}
+		if config.AuthScheme == AnthropicAuthSchemeAPIKey {
+			return newAnthropicModelFromConfig(ctx, config, option.WithAPIKey(apiKey), option.WithHeaderDel("Authorization"))
+		}
+		return newAnthropicModelFromConfig(ctx, config, option.WithAPIKey(apiKey))
+	}
+	switch config.AuthScheme {
+	case AnthropicAuthSchemeBearer:
+		token := env.AnthropicAuthToken.Get()
+		if token == "" {
+			return nil, fmt.Errorf("anthropic auth scheme Bearer requires the ANTHROPIC_AUTH_TOKEN environment variable")
+		}
+		return newAnthropicModelFromConfig(ctx, config, option.WithAuthToken(token), option.WithHeaderDel("X-Api-Key"))
+	case AnthropicAuthSchemeAPIKey:
+		apiKey = env.AnthropicAPIKey.Get()
+		if apiKey == "" {
+			return nil, fmt.Errorf("anthropic auth scheme APIKey requires the ANTHROPIC_API_KEY environment variable")
+		}
+	default:
+		// Configuration from a controller that predates auth_scheme carries
+		// none: keep the original selection, ANTHROPIC_API_KEY first.
 		apiKey = env.AnthropicAPIKey.Get()
 		if apiKey == "" {
 			// ANTHROPIC_AUTH_TOKEN authenticates Anthropic-compatible endpoints
@@ -68,11 +117,9 @@ func NewAnthropicModel(ctx context.Context, config *AnthropicConfig) (*Anthropic
 	return newAnthropicModelFromConfig(ctx, config, option.WithAPIKey(apiKey))
 }
 
-func newAnthropicModelFromConfig(ctx context.Context, config *AnthropicConfig, credential option.RequestOption) (*AnthropicModel, error) {
+func newAnthropicModelFromConfig(ctx context.Context, config *AnthropicConfig, credential ...option.RequestOption) (*AnthropicModel, error) {
 	logger := logging.FromContext(ctx)
-	opts := []option.RequestOption{
-		credential,
-	}
+	opts := append([]option.RequestOption{}, credential...)
 
 	// Set base URL if provided (useful for proxies or custom endpoints)
 	if config.BaseUrl != "" {
