@@ -164,8 +164,8 @@ type AnthropicConfig struct {
 	//     `claude setup-token`, read from CLAUDE_CODE_OAUTH_TOKEN and sent as
 	//     Authorization: Bearer. Only the Claude harness supports this scheme,
 	//     and it requires apiKeySecret. The token authenticates the operator's
-	//     own Claude subscription; see
-	//     docs/architecture/credential-injection.md for the terms that apply.
+	//     own Claude subscription and serves the build-up of an environment;
+	//     production deployments use APIKey, to comply with Anthropic's terms.
 	// +kubebuilder:validation:Enum=APIKey;ClaudeCodeOAuth
 	// +kubebuilder:default=APIKey
 	// +optional
