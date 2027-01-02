@@ -821,6 +821,10 @@ providers:
     # config:
     #   promptCaching: true
     #   cacheTTL: "5m" # or "1h" for calls spaced more than 5 minutes apart
+    #   # authScheme selects the credential variable and header: APIKey (default,
+    #   # x-api-key) or ClaudeCodeOAuth (a `claude setup-token` token; Claude
+    #   # harness only). See docs/architecture/credential-injection.md.
+    #   authScheme: APIKey
   azureOpenAI:
     provider: AzureOpenAI
     model: "gpt-5-mini"

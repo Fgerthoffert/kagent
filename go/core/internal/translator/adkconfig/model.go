@@ -144,6 +144,10 @@ func translateModel(resolved *translator.ResolvedModelConfig) (*configv1.ADKMode
 		}
 		return openai, modelDeploymentData, nil
 	case v1alpha3.ModelProviderAnthropic:
+		// The OAuth token is meaningful to the Claude Code binary only.
+		if v1alpha3.EffectiveAnthropicAuthScheme(model.Spec) == v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth {
+			return nil, nil, translator.NewValidationError("anthropic.authScheme ClaudeCodeOAuth requires the Claude harness; ADK runtimes authenticate with APIKey")
+		}
 		if !tokenPassthrough && model.Spec.APIKeySecret != "" {
 			modelDeploymentData.EnvVars = append(modelDeploymentData.EnvVars, corev1.EnvVar{
 				Name: env.AnthropicAPIKey.Name(),

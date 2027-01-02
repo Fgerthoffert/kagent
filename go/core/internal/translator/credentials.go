@@ -298,6 +298,9 @@ func modelCredentialTarget(resolved *ResolvedModelConfig) (name, endpoint, heade
 		}
 	case v1alpha3.ModelProviderAnthropic:
 		name, endpoint, header = env.AnthropicAPIKey.Name(), "https://api.anthropic.com", "x-api-key"
+		if v1alpha3.EffectiveAnthropicAuthScheme(spec) == v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth {
+			name, header, prefix = env.ClaudeCodeOAuthToken.Name(), "authorization", "Bearer "
+		}
 		if spec.Anthropic != nil && spec.Anthropic.BaseURL != "" {
 			endpoint = spec.Anthropic.BaseURL
 		}
@@ -444,6 +447,9 @@ func GatewayCredentialEnvironment(resolved *ResolvedModelConfig) (corev1.EnvVar,
 	}
 	if spec.TokenPassthrough != nil || spec.APIKeySecret != "" || spec.APIKeySecretKey != "" || (spec.ActorJWT != nil && spec.TokenExchange != nil) {
 		return corev1.EnvVar{}, NewValidationError("actorJwt, apiKeySecret, tokenExchange and tokenPassthrough are mutually exclusive")
+	}
+	if spec.Provider == v1alpha3.ModelProviderAnthropic && v1alpha3.EffectiveAnthropicAuthScheme(spec) == v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth {
+		return corev1.EnvVar{}, NewValidationError("anthropic.authScheme ClaudeCodeOAuth requires apiKeySecret and does not support %s", field)
 	}
 	name, endpoint, header, _ := modelCredentialTarget(resolved)
 	if name == "" || endpoint == "" || header == "" {

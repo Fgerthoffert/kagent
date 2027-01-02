@@ -200,19 +200,27 @@ func (c *Compiler) provider(ctx context.Context, resolved *translator.ResolvedMo
 			options := *model.Spec.Anthropic
 			baseURL = strings.TrimSpace(options.BaseURL)
 			options.BaseURL = ""
+			options.AuthScheme = ""
 			// "5m" is the CRD default and matches Claude Code's native cache TTL.
 			if options.CacheTTL == "5m" {
 				options.CacheTTL = ""
 			}
 			if !reflect.DeepEqual(options, v1alpha3.AnthropicConfig{}) {
-				return nil, nil, translator.NewValidationError("Claude does not support Anthropic provider options beyond baseUrl yet")
+				return nil, nil, translator.NewValidationError("Claude does not support Anthropic provider options beyond baseUrl and authScheme yet")
 			}
 		}
 		if translator.ModelGatewayCredential(model.Spec) == "" {
 			if err := c.requireSecretKey(ctx, model, model.Spec.APIKeySecret, model.Spec.APIKeySecretKey, false); err != nil {
 				return nil, nil, err
 			}
-			credential = secretEnvironment(claudeconfig.AnthropicAPIKeyEnvName, model.Spec.APIKeySecret, model.Spec.APIKeySecretKey)
+			// Claude Code reads ANTHROPIC_AUTH_TOKEN, then ANTHROPIC_API_KEY, then
+			// CLAUDE_CODE_OAUTH_TOKEN: emit only the scheme's variable, a second
+			// one would shadow it.
+			credentialEnv := claudeconfig.AnthropicAPIKeyEnvName
+			if v1alpha3.EffectiveAnthropicAuthScheme(model.Spec) == v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth {
+				credentialEnv = claudeconfig.ClaudeCodeOAuthTokenEnvName
+			}
+			credential = secretEnvironment(credentialEnv, model.Spec.APIKeySecret, model.Spec.APIKeySecretKey)
 		}
 		environment := []corev1.EnvVar{credential}
 		egress := []string{"https://api.anthropic.com:443"}

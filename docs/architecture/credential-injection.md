@@ -58,6 +58,7 @@ overrides of these variables are rejected.
 | --- | --- |
 | OpenAI API key | `authorization: Bearer <key>` |
 | Anthropic API key | `x-api-key: <key>` |
+| Anthropic Claude Code OAuth token (`anthropic.authScheme: ClaudeCodeOAuth`) | `authorization: Bearer <token>` |
 | Azure OpenAI and Foundry OpenAI API key | `api-key: <key>` |
 | Foundry Anthropic API key | `x-api-key: <key>` |
 | Gemini API key | `x-goog-api-key: <key>` |
@@ -82,6 +83,13 @@ ModelConfig, RemoteMCPServer, or [EgressPolicy](egress-policies.md) for gateway 
 AWS IAM signing keys, Google service-account keys, and OAuth client credentials
 require mechanisms beyond static header injection and are rejected rather than
 serialized into runtimes.
+
+The Anthropic Claude Code OAuth token has been added to facilitate development
+and ideation using kagent with the operator's own Claude Code OAuth token
+(token generated using `claude setup-token`). Only the Claude Code harness accepts
+`anthropic.authScheme: ClaudeCodeOAuth`. To comply with Anthropic
+[terms](https://code.claude.com/docs/en/legal-and-compliance), that token
+cannot be used in production.
 
 Caller-token passthrough is set with `tokenPassthrough` on ModelConfig or
 RemoteMCPServer. It forwards the bearer token from the incoming A2A request

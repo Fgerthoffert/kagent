@@ -155,6 +155,18 @@ spec:
               anthropic:
                 description: Anthropic-specific configuration
                 properties:
+                  authScheme:
+                    default: APIKey
+                    description: |-
+                      AuthScheme selects how the credential in apiKeySecret authenticates.
+                      "APIKey", the default, sends the Anthropic x-api-key header.
+                      "ClaudeCodeOAuth" sends a `claude setup-token` token as
+                      Authorization: Bearer, for development and ideation. Only the Claude
+                      Code harness accepts it, and Anthropic terms rule it out for production.
+                    enum:
+                    - APIKey
+                    - ClaudeCodeOAuth
+                    type: string
                   baseUrl:
                     description: Base URL for the Anthropic API (overrides default)
                     type: string
@@ -880,6 +892,9 @@ spec:
                 header credentials
               rule: '!has(self.actorJwt) || (!(self.provider in [''Ollama'', ''GeminiVertexAI'',
                 ''AnthropicVertexAI'', ''SAPAICore'']))'
+            - message: anthropic.authScheme ClaudeCodeOAuth requires apiKeySecret
+              rule: '!(has(self.anthropic) && has(self.anthropic.authScheme) && self.anthropic.authScheme
+                == ''ClaudeCodeOAuth'' && !has(self.apiKeySecret))'
             - message: at most one of the fields in [actorJwt apiKeySecret tokenExchange
                 tokenPassthrough] may be set
               rule: (has(self.actorJwt)?1:0)+(has(self.apiKeySecret)?1:0)+(has(self.tokenExchange)?1:0)+(has(self.tokenPassthrough)?1:0)

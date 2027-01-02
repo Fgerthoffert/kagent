@@ -267,6 +267,51 @@ func TestOpenAIConfigValidation(t *testing.T) {
 			wantReject: "maxTokens",
 		},
 		{
+			name: "anthropic ClaudeCodeOAuth without apiKeySecret rejected",
+			build: func() ctrl_client.Object {
+				return &ModelConfig{
+					ObjectMeta: metav1.ObjectMeta{Name: "mc-oauth-no-secret", Namespace: ns},
+					Spec: ModelConfigSpec{
+						Model:     "claude-sonnet-4-5",
+						Provider:  ModelProviderAnthropic,
+						Anthropic: &AnthropicConfig{AuthScheme: AnthropicAuthSchemeClaudeCodeOAuth},
+					},
+				}
+			},
+			wantReject: "anthropic.authScheme ClaudeCodeOAuth requires apiKeySecret",
+		},
+		{
+			name: "anthropic ClaudeCodeOAuth with apiKeySecret accepted",
+			build: func() ctrl_client.Object {
+				return &ModelConfig{
+					ObjectMeta: metav1.ObjectMeta{Name: "mc-oauth-with-secret", Namespace: ns},
+					Spec: ModelConfigSpec{
+						Model:           "claude-sonnet-4-5",
+						Provider:        ModelProviderAnthropic,
+						APIKeySecret:    "claude-oauth-auth",
+						APIKeySecretKey: "credential",
+						Anthropic:       &AnthropicConfig{AuthScheme: AnthropicAuthSchemeClaudeCodeOAuth},
+					},
+				}
+			},
+		},
+		{
+			name: "anthropic unknown authScheme rejected",
+			build: func() ctrl_client.Object {
+				return &ModelConfig{
+					ObjectMeta: metav1.ObjectMeta{Name: "mc-auth-scheme-unknown", Namespace: ns},
+					Spec: ModelConfigSpec{
+						Model:           "claude-sonnet-4-5",
+						Provider:        ModelProviderAnthropic,
+						APIKeySecret:    "claude-oauth-auth",
+						APIKeySecretKey: "credential",
+						Anthropic:       &AnthropicConfig{AuthScheme: AnthropicAuthScheme("Token")},
+					},
+				}
+			},
+			wantReject: `Unsupported value: "Token"`,
+		},
+		{
 			name: "azure apiVersion omitted on chat completions rejected",
 			build: func() ctrl_client.Object {
 				return &ModelConfig{
