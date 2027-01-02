@@ -84,19 +84,12 @@ AWS IAM signing keys, Google service-account keys, and OAuth client credentials
 require mechanisms beyond static header injection and are rejected rather than
 serialized into runtimes.
 
-`anthropic.authScheme` picks the credential an Anthropic ModelConfig uses.
-The default, `APIKey`, is the original behavior: the runtime reads
-`ANTHROPIC_API_KEY` and the gateway replaces `x-api-key`. With
-`ClaudeCodeOAuth`, the Secret stores a long-lived token from
-`claude setup-token` instead. The runtime reads it from
-`CLAUDE_CODE_OAUTH_TOKEN`, and requests carry it as `authorization: Bearer`.
-The scheme needs `apiKeySecret`, and only the Claude harness accepts it: the
-ADK runtimes reject it at compilation.
-
-A `claude setup-token` token belongs to one person's Claude subscription, so
-the scheme is for building up a kagent environment. Switch to `APIKey` for
-production, to stay within Anthropic's
-[terms](https://code.claude.com/docs/en/legal-and-compliance).
+The Anthropic Claude Code OAuth token has been added to facilitate development
+and ideation using kagent with the operator's own Claude Code OAuth token
+(token generated using `claude setup-token`). Only the Claude harness accepts
+`anthropic.authScheme: ClaudeCodeOAuth`. To comply with Anthropic
+[terms](https://code.claude.com/docs/en/legal-and-compliance), that token
+cannot be used in production.
 
 Caller-token passthrough is set with `tokenPassthrough` on ModelConfig or
 RemoteMCPServer. It forwards the bearer token from the incoming A2A request
