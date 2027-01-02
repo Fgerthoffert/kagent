@@ -40,7 +40,7 @@ var (
 	ClaudeCodeOAuthToken = RegisterStringVar(
 		"CLAUDE_CODE_OAUTH_TOKEN",
 		"",
-		"Long-lived Claude Code OAuth token from `claude setup-token` (anthropic.authScheme: ClaudeCodeOAuth). Read by the Claude harness only.",
+		"Long-lived Anthropic Claude Code OAuth token from `claude setup-token` (anthropic.authScheme: ClaudeCodeOAuth). Read by the Claude harness only.",
 		ComponentAgentRuntime,
 	)
 )

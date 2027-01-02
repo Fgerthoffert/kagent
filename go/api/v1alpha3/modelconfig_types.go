@@ -133,8 +133,8 @@ const (
 	// AnthropicAuthSchemeAPIKey authenticates with an Anthropic API key: the
 	// runtime reads ANTHROPIC_API_KEY and requests carry the x-api-key header.
 	AnthropicAuthSchemeAPIKey AnthropicAuthScheme = "APIKey"
-	// AnthropicAuthSchemeClaudeCodeOAuth authenticates with a long-lived Claude
-	// Code OAuth token from `claude setup-token`: the runtime reads
+	// AnthropicAuthSchemeClaudeCodeOAuth authenticates with a long-lived
+	// Anthropic Claude Code OAuth token from `claude setup-token`: the runtime reads
 	// CLAUDE_CODE_OAUTH_TOKEN and requests carry an Authorization: Bearer
 	// header. Only the Claude harness supports this scheme.
 	AnthropicAuthSchemeClaudeCodeOAuth AnthropicAuthScheme = "ClaudeCodeOAuth"
@@ -160,7 +160,7 @@ type AnthropicConfig struct {
 	//
 	//   - "APIKey" (default): the Anthropic API's x-api-key header, read from
 	//     ANTHROPIC_API_KEY.
-	//   - "ClaudeCodeOAuth": a long-lived Claude Code OAuth token from
+	//   - "ClaudeCodeOAuth": a long-lived Anthropic Claude Code OAuth token from
 	//     `claude setup-token`, read from CLAUDE_CODE_OAUTH_TOKEN and sent as
 	//     Authorization: Bearer. Only the Claude harness supports this scheme,
 	//     and it requires apiKeySecret. The token authenticates the operator's
