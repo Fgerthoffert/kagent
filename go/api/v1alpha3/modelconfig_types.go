@@ -130,19 +130,16 @@ type MistralConfig struct {
 type AnthropicAuthScheme string
 
 const (
-	// AnthropicAuthSchemeAPIKey authenticates with an Anthropic API key: the
-	// runtime reads ANTHROPIC_API_KEY and requests carry the x-api-key header.
+	// AnthropicAuthSchemeAPIKey sends the key from ANTHROPIC_API_KEY as x-api-key.
 	AnthropicAuthSchemeAPIKey AnthropicAuthScheme = "APIKey"
-	// AnthropicAuthSchemeClaudeCodeOAuth authenticates with a long-lived
-	// Anthropic Claude Code OAuth token from `claude setup-token`: the runtime reads
-	// CLAUDE_CODE_OAUTH_TOKEN and requests carry an Authorization: Bearer
-	// header. Only the Claude harness supports this scheme.
+	// AnthropicAuthSchemeClaudeCodeOAuth sends a `claude setup-token` token,
+	// read from CLAUDE_CODE_OAUTH_TOKEN, as Authorization: Bearer. Claude Code
+	// harness only.
 	AnthropicAuthSchemeClaudeCodeOAuth AnthropicAuthScheme = "ClaudeCodeOAuth"
 )
 
-// EffectiveAnthropicAuthScheme returns the auth scheme of an Anthropic
-// ModelConfig spec, treating a missing anthropic block or an unset field as
-// APIKey, the scheme every Anthropic ModelConfig used before the field existed.
+// EffectiveAnthropicAuthScheme returns the auth scheme of a ModelConfig spec;
+// a missing anthropic block or an unset field means APIKey.
 func EffectiveAnthropicAuthScheme(spec ModelConfigSpec) AnthropicAuthScheme {
 	if spec.Anthropic == nil || spec.Anthropic.AuthScheme == "" {
 		return AnthropicAuthSchemeAPIKey

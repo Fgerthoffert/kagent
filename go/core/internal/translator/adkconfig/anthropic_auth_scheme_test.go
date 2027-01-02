@@ -45,8 +45,8 @@ func TestAnthropicClaudeCodeOAuthRequiresTheClaudeHarness(t *testing.T) {
 			Anthropic: &v1alpha3.AnthropicConfig{AuthScheme: v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth},
 		}}}
 		_, _, err := translateModel(resolved)
-		// A ValidationError reports Compatible=False UnsupportedConfiguration; a
-		// plain error would read as a failed reference resolution.
+		// A ValidationError reports UnsupportedConfiguration; a plain error would
+		// read as a failed reference.
 		var validation *translator.ValidationError
 		require.ErrorAs(t, err, &validation)
 		require.ErrorContains(t, err, "ClaudeCodeOAuth requires the Claude harness")

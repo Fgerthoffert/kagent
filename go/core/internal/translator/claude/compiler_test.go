@@ -70,9 +70,7 @@ func TestCompileProviderCredentials(t *testing.T) {
 				APIKeySecret: "model-auth", APIKeySecretKey: "oauth-token",
 				Anthropic: &v1alpha3.AnthropicConfig{AuthScheme: v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth, CacheTTL: "5m"}},
 			secretData: map[string][]byte{"oauth-token": []byte(credentialValue)},
-			// The environment must carry only the scheme's variable: Claude Code
-			// resolves ANTHROPIC_API_KEY ahead of CLAUDE_CODE_OAUTH_TOKEN, so a
-			// second credential variable would shadow the OAuth token.
+			// Only the scheme's variable: ANTHROPIC_API_KEY would shadow the token.
 			wantEnv: map[string]string{claudeconfig.ClaudeCodeOAuthTokenEnvName: translator.CredentialPlaceholder,
 				claudeconfig.AnthropicAPIKeyEnvName: ""},
 			wantEgress: []string{"http://kagent-controller.kagent:8083", "https://api.anthropic.com:443"},
@@ -164,8 +162,7 @@ func TestCompileRejectsUnsupportedConfiguration(t *testing.T) {
 		{name: "passthrough", model: v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic, Model: "claude", TokenPassthrough: new(true)}},
 		{name: "headers", model: v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic, Model: "claude", DefaultHeaders: map[string]string{"x": "y"}}},
 		{name: "Anthropic options", model: v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic, Model: "claude", Anthropic: &v1alpha3.AnthropicConfig{Temperature: "0.5"}}},
-		// The CEL rule rejects this spec at admission; the compiler must still
-		// reject it on its own when the rule is bypassed or out of date.
+		// The CEL rule also rejects this at admission; the compiler must not rely on it.
 		{name: "ClaudeCodeOAuth without a Secret", model: v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic, Model: "claude", Anthropic: &v1alpha3.AnthropicConfig{AuthScheme: v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth, CacheTTL: "5m"}}},
 		{name: "Anthropic prompt caching", model: v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic, Model: "claude", APIKeySecret: "model-auth", APIKeySecretKey: "api-key", Anthropic: &v1alpha3.AnthropicConfig{PromptCaching: true, CacheTTL: "5m"}}},
 		{name: "Anthropic cache TTL", model: v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic, Model: "claude", APIKeySecret: "model-auth", APIKeySecretKey: "api-key", Anthropic: &v1alpha3.AnthropicConfig{CacheTTL: "1h"}}},

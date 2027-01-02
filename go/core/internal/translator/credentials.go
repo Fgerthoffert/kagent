@@ -298,8 +298,6 @@ func modelCredentialTarget(resolved *ResolvedModelConfig) (name, endpoint, heade
 		}
 	case v1alpha3.ModelProviderAnthropic:
 		name, endpoint, header = env.AnthropicAPIKey.Name(), "https://api.anthropic.com", "x-api-key"
-		// Each runtime compiles the variable its scheme names, or rejects the
-		// scheme, so the binding never waits on a header no client sends.
 		if v1alpha3.EffectiveAnthropicAuthScheme(spec) == v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth {
 			name, header, prefix = env.ClaudeCodeOAuthToken.Name(), "authorization", "Bearer "
 		}
