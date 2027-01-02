@@ -162,9 +162,6 @@ spec:
 
                         - "APIKey" (default): the Anthropic API's x-api-key header, read from
                           ANTHROPIC_API_KEY.
-                        - "Bearer": an Authorization: Bearer header, read from
-                          ANTHROPIC_AUTH_TOKEN, for Anthropic-compatible endpoints that do not
-                          accept x-api-key.
                         - "ClaudeCodeOAuth": a long-lived Claude Code OAuth token from
                           `claude setup-token`, read from CLAUDE_CODE_OAUTH_TOKEN and sent as
                           Authorization: Bearer. Only the Claude harness supports this scheme,
@@ -173,7 +170,6 @@ spec:
                           docs/architecture/credential-injection.md for the terms that apply.
                     enum:
                     - APIKey
-                    - Bearer
                     - ClaudeCodeOAuth
                     type: string
                   baseUrl:

@@ -176,18 +176,6 @@ message ADKAnthropic {
       "1h"
     ]
   }];
-  // Selects the credential variable the runtime reads and the header it sends:
-  // "" or "APIKey" reads ANTHROPIC_API_KEY and sends x-api-key; "Bearer" reads
-  // ANTHROPIC_AUTH_TOKEN and sends Authorization: Bearer. The runtime
-  // environment can hold the variables of several models, so each model names
-  // its own.
-  string auth_scheme = 9 [(buf.validate.field).string = {
-    in: [
-      "",
-      "APIKey",
-      "Bearer"
-    ]
-  }];
 }
 message ADKMistral {
   string base_url = 1;

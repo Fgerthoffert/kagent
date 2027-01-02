@@ -65,26 +65,14 @@ func TestCompileProviderCredentials(t *testing.T) {
 			wantEgress: []string{"http://host.docker.internal:8090", "http://kagent-controller.kagent:8083"},
 		},
 		{
-			name: "Anthropic Bearer",
-			model: v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic, Model: "claude-sonnet-4-5",
-				APIKeySecret: "model-auth", APIKeySecretKey: "auth-token",
-				Anthropic: &v1alpha3.AnthropicConfig{BaseURL: "https://gateway.example.com/anthropic", AuthScheme: v1alpha3.AnthropicAuthSchemeBearer, CacheTTL: "5m"}},
-			secretData: map[string][]byte{"auth-token": []byte(credentialValue)},
-			// The environment must carry only the scheme's variable: Claude Code
-			// resolves ANTHROPIC_AUTH_TOKEN ahead of ANTHROPIC_API_KEY and
-			// CLAUDE_CODE_OAUTH_TOKEN behind both, so a second variable would
-			// shadow one scheme's credential or be shadowed by another's.
-			wantEnv: map[string]string{claudeconfig.AnthropicAuthTokenEnvName: translator.CredentialPlaceholder,
-				claudeconfig.AnthropicAPIKeyEnvName:  "",
-				claudeconfig.AnthropicBaseURLEnvName: "https://gateway.example.com/anthropic"},
-			wantEgress: []string{"http://kagent-controller.kagent:8083", "https://gateway.example.com:443"},
-		},
-		{
 			name: "Anthropic Claude Code OAuth",
 			model: v1alpha3.ModelConfigSpec{Provider: v1alpha3.ModelProviderAnthropic, Model: "claude-sonnet-4-5",
 				APIKeySecret: "model-auth", APIKeySecretKey: "oauth-token",
 				Anthropic: &v1alpha3.AnthropicConfig{AuthScheme: v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth, CacheTTL: "5m"}},
 			secretData: map[string][]byte{"oauth-token": []byte(credentialValue)},
+			// The environment must carry only the scheme's variable: Claude Code
+			// resolves ANTHROPIC_API_KEY ahead of CLAUDE_CODE_OAUTH_TOKEN, so a
+			// second credential variable would shadow the OAuth token.
 			wantEnv: map[string]string{claudeconfig.ClaudeCodeOAuthTokenEnvName: translator.CredentialPlaceholder,
 				claudeconfig.AnthropicAPIKeyEnvName: ""},
 			wantEgress: []string{"http://kagent-controller.kagent:8083", "https://api.anthropic.com:443"},

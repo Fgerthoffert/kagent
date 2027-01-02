@@ -144,19 +144,13 @@ func translateModel(resolved *translator.ResolvedModelConfig) (*configv1.ADKMode
 		}
 		return openai, modelDeploymentData, nil
 	case v1alpha3.ModelProviderAnthropic:
-		// The ADK runtimes bind the variable the scheme names; the OAuth token
-		// is meaningful to the Claude Code binary only.
-		authScheme := v1alpha3.EffectiveAnthropicAuthScheme(model.Spec)
-		credentialEnv := env.AnthropicAPIKey.Name()
-		switch authScheme {
-		case v1alpha3.AnthropicAuthSchemeBearer:
-			credentialEnv = env.AnthropicAuthToken.Name()
-		case v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth:
-			return nil, nil, translator.NewValidationError("anthropic.authScheme ClaudeCodeOAuth requires the Claude harness; ADK runtimes authenticate with APIKey or Bearer")
+		// The OAuth token is meaningful to the Claude Code binary only.
+		if v1alpha3.EffectiveAnthropicAuthScheme(model.Spec) == v1alpha3.AnthropicAuthSchemeClaudeCodeOAuth {
+			return nil, nil, translator.NewValidationError("anthropic.authScheme ClaudeCodeOAuth requires the Claude harness; ADK runtimes authenticate with APIKey")
 		}
 		if !tokenPassthrough && model.Spec.APIKeySecret != "" {
 			modelDeploymentData.EnvVars = append(modelDeploymentData.EnvVars, corev1.EnvVar{
-				Name: credentialEnv,
+				Name: env.AnthropicAPIKey.Name(),
 				ValueFrom: &corev1.EnvVarSource{
 					SecretKeyRef: &corev1.SecretKeySelector{
 						LocalObjectReference: corev1.LocalObjectReference{
@@ -172,10 +166,6 @@ func translateModel(resolved *translator.ResolvedModelConfig) (*configv1.ADKMode
 			Headers:  model.Spec.DefaultHeaders,
 			Provider: &configv1.ADKModelConfig_Anthropic{Anthropic: &configv1.ADKAnthropic{}},
 		}
-		// The runtime environment merges the variables of every model of the
-		// agent, so each compiled model records its scheme and the runtime reads
-		// exactly that scheme's variable.
-		anthropic.GetAnthropic().AuthScheme = string(authScheme)
 		// Populate shared transport settings.
 		populateTLSFields(anthropic, model.Spec.TLS)
 		anthropic.ApiKeyPassthrough = tokenPassthrough

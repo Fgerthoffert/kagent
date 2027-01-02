@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/anthropics/anthropic-sdk-go"
-	"github.com/anthropics/anthropic-sdk-go/option"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/adk/v2/model"
@@ -186,7 +185,7 @@ func anthropicTestServer(t *testing.T, handler func(w http.ResponseWriter)) (*An
 	}))
 	t.Cleanup(server.Close)
 
-	m, err := newAnthropicModelFromConfig(context.Background(), &AnthropicConfig{Model: "claude-sonnet-4-6", BaseUrl: server.URL, PromptCaching: true}, option.WithAPIKey("test-key"))
+	m, err := newAnthropicModelFromConfig(context.Background(), &AnthropicConfig{Model: "claude-sonnet-4-6", BaseUrl: server.URL, PromptCaching: true}, "test-key")
 	require.NoError(t, err)
 	return m, &captured
 }
@@ -273,7 +272,7 @@ func TestAnthropicModelGenerateContentSendsStructuredOutputWithTools(t *testing.
 	llm, err := newAnthropicModelFromConfig(context.Background(), &AnthropicConfig{
 		Model:   "claude-sonnet-4-5",
 		BaseUrl: server.URL,
-	}, option.WithAPIKey("test-key"))
+	}, "test-key")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -133,10 +133,6 @@ const (
 	// AnthropicAuthSchemeAPIKey authenticates with an Anthropic API key: the
 	// runtime reads ANTHROPIC_API_KEY and requests carry the x-api-key header.
 	AnthropicAuthSchemeAPIKey AnthropicAuthScheme = "APIKey"
-	// AnthropicAuthSchemeBearer authenticates with a bearer token: the runtime
-	// reads ANTHROPIC_AUTH_TOKEN and requests carry an Authorization: Bearer
-	// header, for Anthropic-compatible endpoints that do not accept x-api-key.
-	AnthropicAuthSchemeBearer AnthropicAuthScheme = "Bearer"
 	// AnthropicAuthSchemeClaudeCodeOAuth authenticates with a long-lived Claude
 	// Code OAuth token from `claude setup-token`: the runtime reads
 	// CLAUDE_CODE_OAUTH_TOKEN and requests carry an Authorization: Bearer
@@ -164,16 +160,13 @@ type AnthropicConfig struct {
 	//
 	//   - "APIKey" (default): the Anthropic API's x-api-key header, read from
 	//     ANTHROPIC_API_KEY.
-	//   - "Bearer": an Authorization: Bearer header, read from
-	//     ANTHROPIC_AUTH_TOKEN, for Anthropic-compatible endpoints that do not
-	//     accept x-api-key.
 	//   - "ClaudeCodeOAuth": a long-lived Claude Code OAuth token from
 	//     `claude setup-token`, read from CLAUDE_CODE_OAUTH_TOKEN and sent as
 	//     Authorization: Bearer. Only the Claude harness supports this scheme,
 	//     and it requires apiKeySecret. The token authenticates the operator's
 	//     own Claude subscription; see
 	//     docs/architecture/credential-injection.md for the terms that apply.
-	// +kubebuilder:validation:Enum=APIKey;Bearer;ClaudeCodeOAuth
+	// +kubebuilder:validation:Enum=APIKey;ClaudeCodeOAuth
 	// +kubebuilder:default=APIKey
 	// +optional
 	AuthScheme AnthropicAuthScheme `json:"authScheme,omitempty"`

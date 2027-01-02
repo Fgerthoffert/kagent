@@ -37,13 +37,6 @@ var (
 		ComponentAgentRuntime, ComponentCLI,
 	)
 
-	AnthropicAuthToken = RegisterStringVar(
-		"ANTHROPIC_AUTH_TOKEN",
-		"",
-		"Bearer token for Anthropic-compatible endpoints that authenticate with Authorization: Bearer instead of x-api-key (anthropic.authScheme: Bearer).",
-		ComponentAgentRuntime,
-	)
-
 	ClaudeCodeOAuthToken = RegisterStringVar(
 		"CLAUDE_CODE_OAUTH_TOKEN",
 		"",

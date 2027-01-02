@@ -401,7 +401,6 @@ func CreateLLM(ctx context.Context, m *configv1.ADKModelConfig) (adkmodel.LLM, e
 			TopK:            p.Anthropic.TopK,
 			PromptCaching:   p.Anthropic.PromptCaching,
 			CacheTTL:        p.Anthropic.CacheTtl,
-			AuthScheme:      p.Anthropic.AuthScheme,
 		}
 		return models.NewAnthropicModel(ctx, cfg)
 

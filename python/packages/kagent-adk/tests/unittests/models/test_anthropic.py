@@ -76,75 +76,17 @@ class TestKAgentAnthropicLlm:
             _ = llm._anthropic_client
             assert mock_anthropic.call_args.kwargs["api_key"] == "sk-test-key"
 
-    def test_client_uses_auth_token_when_no_api_key(self, monkeypatch):
-        """ANTHROPIC_AUTH_TOKEN authenticates with Authorization: Bearer (anthropic.authScheme: Bearer)."""
-        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-        monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "test-bearer")
-        llm = KAgentAnthropicLlm(model="claude-3-sonnet-20240229")
-        with mock.patch("kagent.adk.models._anthropic.AsyncAnthropic") as mock_anthropic:
-            mock_anthropic.return_value = mock.MagicMock(spec=AsyncAnthropic)
-            _ = llm._anthropic_client
-            assert mock_anthropic.call_args.kwargs["auth_token"] == "test-bearer"
-            assert "api_key" not in mock_anthropic.call_args.kwargs
-
-    def test_client_keeps_api_key_precedence_over_auth_token(self, monkeypatch):
-        """The API key wins when both variables are set, matching the Go runtime."""
-        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-key")
-        monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "test-bearer")
-        llm = KAgentAnthropicLlm(model="claude-3-sonnet-20240229")
-        with mock.patch("kagent.adk.models._anthropic.AsyncAnthropic") as mock_anthropic:
-            mock_anthropic.return_value = mock.MagicMock(spec=AsyncAnthropic)
-            _ = llm._anthropic_client
-            assert mock_anthropic.call_args.kwargs["api_key"] == "sk-test-key"
-            assert "auth_token" not in mock_anthropic.call_args.kwargs
-
-    def test_bearer_scheme_uses_auth_token_even_with_api_key(self, monkeypatch):
-        """auth_scheme Bearer reads only ANTHROPIC_AUTH_TOKEN: the environment can hold the variables of several models."""
-        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-other-model-key")
-        monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "test-bearer")
-        llm = KAgentAnthropicLlm(model="claude-3-sonnet-20240229", auth_scheme="Bearer")
-        with mock.patch("kagent.adk.models._anthropic.AsyncAnthropic") as mock_anthropic:
-            mock_anthropic.return_value = mock.MagicMock(spec=AsyncAnthropic)
-            _ = llm._anthropic_client
-            assert mock_anthropic.call_args.kwargs["auth_token"] == "test-bearer"
-            assert "api_key" not in mock_anthropic.call_args.kwargs
-
-    def test_api_key_scheme_ignores_auth_token(self, monkeypatch):
-        """auth_scheme APIKey reads only ANTHROPIC_API_KEY, even when a token of another model is set."""
-        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-key")
-        monkeypatch.setenv("ANTHROPIC_AUTH_TOKEN", "other-model-bearer")
-        llm = KAgentAnthropicLlm(model="claude-3-sonnet-20240229", auth_scheme="APIKey")
-        with mock.patch("kagent.adk.models._anthropic.AsyncAnthropic") as mock_anthropic:
-            mock_anthropic.return_value = mock.MagicMock(spec=AsyncAnthropic)
-            _ = llm._anthropic_client
-            assert mock_anthropic.call_args.kwargs["api_key"] == "sk-test-key"
-            assert "auth_token" not in mock_anthropic.call_args.kwargs
-
-    def test_bearer_scheme_forwards_passthrough_token_as_auth_token(self, monkeypatch):
-        """With tokenPassthrough and auth_scheme Bearer, the caller token travels as Authorization: Bearer."""
-        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-        monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
-        llm = KAgentAnthropicLlm(model="claude-3-sonnet-20240229", api_key_passthrough=True, auth_scheme="Bearer")
-        llm.set_passthrough_key("caller-token")
-        with mock.patch("kagent.adk.models._anthropic.AsyncAnthropic") as mock_anthropic:
-            mock_anthropic.return_value = mock.MagicMock(spec=AsyncAnthropic)
-            _ = llm._anthropic_client
-            assert mock_anthropic.call_args.kwargs["auth_token"] == "caller-token"
-            assert "api_key" not in mock_anthropic.call_args.kwargs
-
     def test_create_llm_from_anthropic_model_config(self):
         """Integration: _create_llm_from_model_config returns KAgentAnthropicLlm for anthropic type."""
         from kagent.adk.types import Anthropic, _create_llm_from_model_config
 
         config = ModelConfig(
-            model="claude-3-sonnet-20240229",
-            anthropic=Anthropic(base_url="https://api.anthropic.com", auth_scheme="Bearer"),
+            model="claude-3-sonnet-20240229", anthropic=Anthropic(base_url="https://api.anthropic.com")
         )
         result = _create_llm_from_model_config(config)
         assert isinstance(result, KAgentAnthropicLlm)
         assert result.model == "claude-3-sonnet-20240229"
         assert result.base_url == "https://api.anthropic.com"
-        assert result.auth_scheme == "Bearer"
 
 
 class TestFoundryAnthropic:

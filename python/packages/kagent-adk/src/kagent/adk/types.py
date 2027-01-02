@@ -625,7 +625,6 @@ def _create_llm_from_model_config(model_config: ModelConfig):
             extra_headers=extra_headers,
             prompt_caching=settings.prompt_caching,
             cache_ttl=settings.cache_ttl or None,
-            auth_scheme=settings.auth_scheme or None,
             timeout=_timeout_seconds(settings, "timeout"),
             **_transport_kwargs(model_config),
         )

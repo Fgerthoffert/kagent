@@ -181,7 +181,7 @@ class ADKAzureOpenAI(_message.Message):
     def __init__(self, endpoint: _Optional[str] = ..., deployment: _Optional[str] = ..., api_version: _Optional[str] = ..., max_tokens: _Optional[int] = ..., temperature: _Optional[float] = ..., top_p: _Optional[float] = ..., api_format: _Optional[str] = ..., strict_output_schema: _Optional[bool] = ...) -> None: ...
 
 class ADKAnthropic(_message.Message):
-    __slots__ = ("base_url", "max_tokens", "temperature", "top_p", "top_k", "timeout", "prompt_caching", "cache_ttl", "auth_scheme")
+    __slots__ = ("base_url", "max_tokens", "temperature", "top_p", "top_k", "timeout", "prompt_caching", "cache_ttl")
     BASE_URL_FIELD_NUMBER: _ClassVar[int]
     MAX_TOKENS_FIELD_NUMBER: _ClassVar[int]
     TEMPERATURE_FIELD_NUMBER: _ClassVar[int]
@@ -190,7 +190,6 @@ class ADKAnthropic(_message.Message):
     TIMEOUT_FIELD_NUMBER: _ClassVar[int]
     PROMPT_CACHING_FIELD_NUMBER: _ClassVar[int]
     CACHE_TTL_FIELD_NUMBER: _ClassVar[int]
-    AUTH_SCHEME_FIELD_NUMBER: _ClassVar[int]
     base_url: str
     max_tokens: int
     temperature: float
@@ -199,8 +198,7 @@ class ADKAnthropic(_message.Message):
     timeout: _duration_pb2.Duration
     prompt_caching: bool
     cache_ttl: str
-    auth_scheme: str
-    def __init__(self, base_url: _Optional[str] = ..., max_tokens: _Optional[int] = ..., temperature: _Optional[float] = ..., top_p: _Optional[float] = ..., top_k: _Optional[int] = ..., timeout: _Optional[_Union[datetime.timedelta, _duration_pb2.Duration, _Mapping]] = ..., prompt_caching: _Optional[bool] = ..., cache_ttl: _Optional[str] = ..., auth_scheme: _Optional[str] = ...) -> None: ...
+    def __init__(self, base_url: _Optional[str] = ..., max_tokens: _Optional[int] = ..., temperature: _Optional[float] = ..., top_p: _Optional[float] = ..., top_k: _Optional[int] = ..., timeout: _Optional[_Union[datetime.timedelta, _duration_pb2.Duration, _Mapping]] = ..., prompt_caching: _Optional[bool] = ..., cache_ttl: _Optional[str] = ...) -> None: ...
 
 class ADKMistral(_message.Message):
     __slots__ = ("base_url", "max_tokens", "temperature", "top_p", "timeout")

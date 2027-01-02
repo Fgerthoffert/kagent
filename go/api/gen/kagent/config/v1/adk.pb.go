@@ -971,12 +971,6 @@ type ADKAnthropic struct {
 	Timeout       *durationpb.Duration   `protobuf:"bytes,6,opt,name=timeout,proto3" json:"timeout,omitempty"`
 	PromptCaching bool                   `protobuf:"varint,7,opt,name=prompt_caching,json=promptCaching,proto3" json:"prompt_caching,omitempty"`
 	CacheTtl      string                 `protobuf:"bytes,8,opt,name=cache_ttl,json=cacheTtl,proto3" json:"cache_ttl,omitempty"`
-	// Selects the credential variable the runtime reads and the header it sends:
-	// "" or "APIKey" reads ANTHROPIC_API_KEY and sends x-api-key; "Bearer" reads
-	// ANTHROPIC_AUTH_TOKEN and sends Authorization: Bearer. The runtime
-	// environment can hold the variables of several models, so each model names
-	// its own.
-	AuthScheme    string `protobuf:"bytes,9,opt,name=auth_scheme,json=authScheme,proto3" json:"auth_scheme,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1063,13 +1057,6 @@ func (x *ADKAnthropic) GetPromptCaching() bool {
 func (x *ADKAnthropic) GetCacheTtl() string {
 	if x != nil {
 		return x.CacheTtl
-	}
-	return ""
-}
-
-func (x *ADKAnthropic) GetAuthScheme() string {
-	if x != nil {
-		return x.AuthScheme
 	}
 	return ""
 }
@@ -3195,7 +3182,7 @@ const file_kagent_config_v1_adk_proto_rawDesc = "" +
 	"\x14strict_output_schema\x18\b \x01(\bR\x12strictOutputSchemaB\r\n" +
 	"\v_max_tokensB\x0e\n" +
 	"\f_temperatureB\b\n" +
-	"\x06_top_p\"\xf5\x03\n" +
+	"\x06_top_p\"\xbb\x03\n" +
 	"\fADKAnthropic\x12\x19\n" +
 	"\bbase_url\x18\x01 \x01(\tR\abaseUrl\x12+\n" +
 	"\n" +
@@ -3207,9 +3194,7 @@ const file_kagent_config_v1_adk_proto_rawDesc = "" +
 	"\"\x06\b\x84\xfa\x85\xae\"*\x00R\atimeout\x12%\n" +
 	"\x0eprompt_caching\x18\a \x01(\bR\rpromptCaching\x12,\n" +
 	"\tcache_ttl\x18\b \x01(\tB\x0f\xbaH\fr\n" +
-	"R\x00R\x025mR\x021hR\bcacheTtl\x128\n" +
-	"\vauth_scheme\x18\t \x01(\tB\x17\xbaH\x14r\x12R\x00R\x06APIKeyR\x06BearerR\n" +
-	"authSchemeB\r\n" +
+	"R\x00R\x025mR\x021hR\bcacheTtlB\r\n" +
 	"\v_max_tokensB\x0e\n" +
 	"\f_temperatureB\b\n" +
 	"\x06_top_pB\b\n" +
