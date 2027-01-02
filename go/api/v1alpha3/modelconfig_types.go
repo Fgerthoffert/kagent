@@ -156,8 +156,8 @@ type AnthropicConfig struct {
 	// AuthScheme selects how the credential in apiKeySecret authenticates.
 	// "APIKey", the default, sends the Anthropic x-api-key header.
 	// "ClaudeCodeOAuth" sends a `claude setup-token` token as
-	// Authorization: Bearer, on the Claude harness only, for the build-up of
-	// an environment; production deployments use APIKey.
+	// Authorization: Bearer, for development and ideation. Only the Claude
+	// Code harness accepts it, and Anthropic terms rule it out for production.
 	// +kubebuilder:validation:Enum=APIKey;ClaudeCodeOAuth
 	// +kubebuilder:default=APIKey
 	// +optional
