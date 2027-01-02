@@ -86,7 +86,7 @@ serialized into runtimes.
 
 The Anthropic Claude Code OAuth token has been added to facilitate development
 and ideation using kagent with the operator's own Claude Code OAuth token
-(token generated using `claude setup-token`). Only the Claude harness accepts
+(token generated using `claude setup-token`). Only the Claude Code harness accepts
 `anthropic.authScheme: ClaudeCodeOAuth`. To comply with Anthropic
 [terms](https://code.claude.com/docs/en/legal-and-compliance), that token
 cannot be used in production.
